@@ -34,10 +34,7 @@
 	<h2 id="feedback"
 		style="--translate: 25vw 0">
 		<span class="count">${count || ''}</span>
-		<span class="word au-stagger">
-			<span repeat.for="letter of word.split('').reverse()"
-				class="letter au-animate animate-flyOut">${letter}</span>
-		</span>
+		<span class="word au-stagger">${word || ''}</span>
 		<span class="score">${score}</span>
 	</h2>
 

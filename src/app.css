@@ -90,16 +90,6 @@ html {
 
 }
 
-.animate-flyOut {
-	&.au-leave {
-		position: relative;
-	}
-
-	&.au-leave-active {
-		animation: flyOut .3s ease-in forwards;
-	}
-}
-
 .au-stagger {
 	animation-delay: 200ms;
 }

@@ -105,7 +105,7 @@ export class Board {
 				this._hoverSubscription?.dispose();
 				this._resetStates();
 				this._firstLetter = null;
-				this._eventAggregator.publish('word-submitted', correctEquation);
+				this._eventAggregator.publish('word-submitted', { success: correctEquation, equation: this.word });
 				if (correctEquation) {
 					this._win();
 				} else {

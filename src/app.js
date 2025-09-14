@@ -46,11 +46,12 @@ export class App {
 			this.score = Math.pow(2, (word.length + multiplier)) - 1;
 			this._eventAggregator.publish('multiplier', multiplier);
 		});
-		this._wordSubmittedSubscription = this._eventAggregator.subscribe('word-submitted', success => {
+		this._wordSubmittedSubscription = this._eventAggregator.subscribe('word-submitted', data => {
+			this.word = data.equation.map(l => l.letter).join('');
 			if (this._isAnimating) return;
 			this._isAnimating = true;
-			this.count += success;
-			if (!success) this.score = 0;
+			this.count += data.success;
+			if (!data.success) this.score = 0;
 			this._scoreTransferTimer = setInterval(_ => {
 				if (this.score > 0) {
 					this.total++;
