@@ -1,10 +1,9 @@
 import { inject } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
 import { MySettingsService } from 'services/my-settings-service';
-import { WordlistService } from 'services/word-list-service';
 import $ from 'jquery';
 
-@inject(Element, EventAggregator, MySettingsService, WordlistService)
+@inject(Element, EventAggregator, MySettingsService)
 export class App {
 	size = 3;
 	count = 0;
@@ -27,16 +26,14 @@ export class App {
 			'helpTextTouch': 'Raak de beginletter van je woord aan, ga rond met je vinger om het woord te vormen en laat los om het woord te voltooien.'
 		}
 	}
-	constructor(element, eventAggregator, settingsService, wordlistService) {
+	constructor(element, eventAggregator, settingsService) {
 		this._element = element;
 		this._eventAggregator = eventAggregator;
 		this._settingsService = settingsService;
-		this._wordlistService = wordlistService;
 		const lang = navigator.language || navigator.userLanguage;
 		this.selectedLanguage = this.languages.find(l => l.code === lang) || this.languages[0];
 		this.selectedLanguageCode = this.selectedLanguage.code;
 		$('html').attr('lang', this.selectedLanguageCode);
-		this._wordlistService.setLanguage(this.selectedLanguage);
 		this._determineTouchDevice();
 	}
 
@@ -45,7 +42,6 @@ export class App {
 		this._wordSubscription = this._eventAggregator.subscribe('current-word', word => {
 			this.score = 0;
 			if (this._isAnimating) return;
-			this.word = this._wordlistService.getText(word);
 			const multiplier = this._getBonus(word);
 			this.score = Math.pow(2, (word.length + multiplier)) - 1;
 			this._eventAggregator.publish('multiplier', multiplier);

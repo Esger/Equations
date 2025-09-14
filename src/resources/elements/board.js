@@ -1,7 +1,6 @@
 import { inject, bindable } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
-import { WordlistService } from 'services/word-list-service';
-@inject(Element, EventAggregator, WordlistService)
+@inject(Element, EventAggregator)
 export class Board {
 	@bindable wordCount = 0;
 	@bindable size = 3;
@@ -12,10 +11,9 @@ export class Board {
 	_charPool = [];
 	word = [];
 
-	constructor(element, eventAggregator, wordlistService) {
+	numberChars = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 		this._element = element;
 		this._eventAggregator = eventAggregator;
-		this._wordlistService = wordlistService;
 		this._addLetterClickedSubscription();
 	}
 
