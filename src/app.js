@@ -5,7 +5,7 @@ import $ from 'jquery';
 
 @inject(Element, EventAggregator, MySettingsService)
 export class App {
-	size = 3;
+	size = 5;
 	count = 0;
 	total = 0;
 	languages = [
@@ -57,7 +57,7 @@ export class App {
 					this.score--;
 				} else {
 					clearInterval(this._scoreTransferTimer);
-					setTimeout(_ => this._isAnimating = false, this.word.length * 200);
+					// setTimeout(_ => this._isAnimating = false, this.word.length * 200);
 					this.word = '';
 					if (this.total > this.highScore) {
 						this.highScore = this.total;

@@ -3,21 +3,29 @@ import { EventAggregator } from 'aurelia-event-aggregator';
 @inject(Element, EventAggregator)
 export class Board {
 	@bindable wordCount = 0;
-	@bindable size = 3;
+	@bindable size;
 	@bindable language;
-	_maxSize = 7;
-	_minSize = 3;
+	_maxSize = 11;
 	letters = [];
 	_charPool = [];
 	word = [];
 
 	numberChars = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+	level1Chars = ['+', '+', '+', '=', '=', '='];
+	level2Chars = ['-', '-', '-', '=', '=', '='];
+	level3Chars = ['*', '*'];
+	level4Chars = ['/', '/', '='];
+	allCharsSet = ['+', '-', '*', '/', '=', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+	constructor(element, eventAggregator) {
 		this._element = element;
 		this._eventAggregator = eventAggregator;
 		this._addLetterClickedSubscription();
+		this.level = 1;
 	}
 
 	bind() {
+		this._minSize = this.size;
 		this._fillPool();
 		this._fillLetters();
 	}
@@ -32,8 +40,7 @@ export class Board {
 		const wordsToNextLevel = 10;
 		const minLetterSize = 50;
 		const maxSize = Math.min(this._element.clientWidth / minLetterSize, this._maxSize);
-		const minSize = 3;
-		this.size = Math.floor(Math.min((this.wordCount / wordsToNextLevel) + minSize, maxSize));
+		this.size = Math.floor(Math.min((this.wordCount / wordsToNextLevel) + this._minSize, maxSize));
 		(oldSize !== this.size) && this._fillLetters();
 	}
 
@@ -94,34 +101,34 @@ export class Board {
 				this._addLetterClickedSubscription();
 				this._eventAggregator.publish('current-word', this.word);
 			} else {
-				this._checkWord().then(resolve => {
-					this._hoverSubscription?.dispose();
-					this._resetStates();
-					this._firstLetter = null;
-					this._eventAggregator.publish('word-submitted', resolve);
-					if (resolve) {
-						this._win();
-					} else {
-						this.waitForAnimations = true;
-						this._wrong();
-						this._eventAggregator.publish('current-word', []);
-						this.word = [];
-						setTimeout(_ => {
-							this.waitForAnimations = false;
-						}, 500);
-					}
-					this._addLetterClickedSubscription();
-				});
+				const correctEquation = this._checkEquation();
+				this._hoverSubscription?.dispose();
+				this._resetStates();
+				this._firstLetter = null;
+				this._eventAggregator.publish('word-submitted', correctEquation);
+				if (correctEquation) {
+					this._win();
+				} else {
+					this.waitForAnimations = true;
+					this._wrong();
+					this._eventAggregator.publish('current-word', []);
+					this.word = [];
+					setTimeout(_ => {
+						this.waitForAnimations = false;
+					}, 500);
+				}
+				this._addLetterClickedSubscription();
 			}
 		});
 	}
 
-	_checkWord() {
-		return new Promise((resolve, reject) => {
-			const word = this._wordlistService.getText(this.word);
-			const wordIsValid = this._wordlistService.isValid(word);
-			resolve(wordIsValid);
-		});
+	_checkEquation() {
+		const equation = this.word.map(l => l.letter).join('');
+		if (!equation || typeof equation !== 'string' || !equation.includes('=')) return false;
+		const sides = equation.split('=');
+		if (sides.some(side => side.length == 0)) return false;
+		const correctEquation = sides.every(side => eval(side) == eval(sides[0]));
+		return correctEquation;
 	}
 
 	_removeWordFromBoard() {
@@ -131,8 +138,8 @@ export class Board {
 				letter.entering = true;
 				letter.y = -1;
 				do {
-					letter.letter = this._getRandomLetter().letter;
-				} while (!this._hasVowels(this.letters) && !this._allVowels());
+					letter.letter = this._getRandomLetter();
+				} while (!this._hasMinimalOperators());
 				setTimeout(_ => {
 					// top of column
 					letter.y = this.size - 1 - this.letters.filter(l => !l.removed && l.x === letter.x).length;
@@ -178,32 +185,50 @@ export class Board {
 	}
 
 	_fillPool() {
-		this._charPool = this._wordlistService.getLetterPool(this.language);
+		this._charPool = this.numberChars;
+		switch (this.level) {
+			case 1:
+				this._charPool = this._charPool.concat(this.level1Chars);
+				break;
+			case 2:
+				this._charPool = this._charPool.concat(this.level1Chars, this.level2Chars);
+				break;
+			case 3:
+				this._charPool = this._charPool.concat(this.level1Chars, this.level2Chars, this.level3Chars);
+				break;
+			case 4:
+				this._charPool = this._charPool.concat(this.level1Chars, this.level2Chars, this.level3Chars, this.level4Chars);
+				break;
+			default:
+				this._charPool = this._charPool.concat(this.level1Chars, this.level2Chars, this.level3Chars, this.level4Chars);
+		}
 	}
 
-	_hasVowels(letters) {
-		const vowels = ['A', 'E', 'I', 'O', 'U'];
-		return letters.some(letter => vowels.includes(letter.letter));
+	_hasMinimalOperators() {
+		const equals = '=';
+		const operators = ['+', '-', '*', '/'];
+		const hasAllNeededChars = this.letters.some(letter => letter.letter == equals) &&
+			this.letters.some(letter => operators.includes(letter.letter));
+		return hasAllNeededChars;
 	}
 
-	_allVowels() {
-		const vowels = ['A', 'E', 'I', 'O', 'U'];
-		return this.letters.every(letter => vowels.includes(letter.letter));
-	}
 	_getRandomLetter() {
 		return this._charPool[Math.floor(Math.random() * this._charPool.length)];
 	}
 
 	_fillLetters() {
-		this.letters = [];
-		while (!this._hasVowels(this.letters) && this._allVowels()) {
+		while (!this._hasMinimalOperators()) {
+			let idCounter = 0;
+			this.letters = [];
 			for (let y = 0; y < this.size; y++) {
 				for (let x = 0; x < this.size; x++) {
-					const letter = this._getRandomLetter();
-					letter.x = x;
-					letter.y = y;
-					letter.id = this.letters.length;
-					this.letters.push(structuredClone(letter));
+					const letter = {
+						letter: this._getRandomLetter(),
+						x: x,
+						y: y,
+						id: ++idCounter + ''
+					};
+					this.letters.push(letter);
 				}
 			}
 		}
