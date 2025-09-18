@@ -12,13 +12,11 @@ export class WordHighlight {
 				this._updateBeams()
 			else this._resetBeams();
 		});
-		this._multiplierSubscription = this._eventAggregator.subscribe('multiplier', multiplier => this.highlight = multiplier > 0);
 		this._winSubscription = this._eventAggregator.subscribe('word-submitted', data => this._resetBeams(data.success));
 	}
 
 	detached() {
 		this._wordChangedSubscription.dispose();
-		this._multiplierSubscription.dispose();
 		this._winSubscription.dispose();
 	}
 
