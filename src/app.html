@@ -24,11 +24,12 @@
 
 	<h1><span>${translations[selectedLanguageCode].title}</span>
 		<span class="highScore">high:${highScore}</span>
-		<span>${total || ''}</span>
+		<span>${total}</span>
 	</h1>
 
 	<board word-count.bind="count"
 		   size.two-way="size"
+		   score.bind="score"
 		   language.bind="selectedLanguage"></board>
 
 	<h2 id="feedback"

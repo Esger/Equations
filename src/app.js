@@ -45,19 +45,17 @@ export class App {
 			this.score = 0;
 		});
 		this._wordSubmittedSubscription = this._eventAggregator.subscribe('word-submitted', data => {
-			if (!data.success) {
-				this.score = 0;
-			} else {
-				this.equation = data.equation.map(symbol => symbol.letter).join('');
-				const parts = this.equation.split('=');
-				console.log(this.equation, eval(parts[0]), parts.length);
-				this.score = this.equation.length + eval(parts[0]) * parts.length;
+			this.isCorrect = data.success;
+			if (this.isCorrect) {
 				this.count += data.success;
-				this.total += this.score;
-			}
-			if (this.total > this.highScore) {
-				this.highScore = this.total;
-				this._settingsService.saveSettings('high-score', this.highScore);
+				this.score = data.score;
+				this.total += data.score;
+				if (this.total > this.highScore) {
+					this.highScore = this.total;
+					this._settingsService.saveSettings('high-score', this.highScore);
+				}
+			} else {
+				this.score = 0;
 			}
 		});
 	}

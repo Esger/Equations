@@ -5,6 +5,8 @@ export class Board {
 	@bindable wordCount = 0;
 	@bindable size;
 	@bindable language;
+	@bindable score;
+	isCorrect = false;
 	_maxSize = 11;
 	letters = [];
 	_charPool = [];
@@ -105,7 +107,7 @@ export class Board {
 				this._hoverSubscription?.dispose();
 				this._resetStates();
 				this._firstLetter = null;
-				this._eventAggregator.publish('word-submitted', { success: correctEquation, equation: this.word });
+				this._eventAggregator.publish('word-submitted', { success: correctEquation, score: this.score, equation: structuredClone(this.word) });
 				if (correctEquation) {
 					this._win();
 				} else {
@@ -121,13 +123,20 @@ export class Board {
 		});
 	}
 
+	_stripLeft(string) {
+		return eval(string.replace(/^0+/, '')) || 0;
+	}
+
 	_checkEquation() {
 		const equation = this.word.map(l => l.letter).join('');
 		if (!equation || typeof equation !== 'string' || !equation.includes('=')) return false;
-		const sides = equation.split('=');
-		if (sides.some(side => side.length == 0)) return false;
-		const correctEquation = sides.every(side => eval(side) == eval(sides[0]));
-		return correctEquation;
+
+		const sides = equation.split('=').map(side => this._stripLeft(side));
+		const first = sides[0];
+		this.isCorrect = sides.every(side => side == first);
+		this.score = this.isCorrect * (first * sides.length + equation.length);
+
+		return this.isCorrect;
 	}
 
 	_removeWordFromBoard() {
